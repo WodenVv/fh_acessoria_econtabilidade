@@ -56,31 +56,38 @@
                                 data-bs-target="#novaTarefaModal">
                                 <i class="bi bi-plus-lg"></i> Nova Tarefa
                             </button>
-
                             <!-- Busca Rápida -->
                             <div class="input-group" style="max-width: 250px;">
                                 <span class="input-group-text bg-light border-0"><i class="bi bi-search"></i></span>
-                                <input type="text" class="form-control bg-light border-0" placeholder="Busca rápida...">
+                                <input id="taskSearch" type="text" class="form-control bg-light border-0"
+                                    placeholder="Busca rápida...">
                             </div>
+
                             <!-- Filtro/Agrupar -->
                             <div class="dropdown ms-3">
-                                <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false">
-                                    Agrupar: <span class="fw-semibold">A Vencer</span>
+                                <button id="groupToggle" class="btn btn-light dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false" data-group="todas">
+                                    Agrupar: <span class="fw-semibold">Todas</span>
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#">A Vencer</a></li>
-                                    <li><a class="dropdown-item" href="#">Vencidas</a></li>
-                                    <li><a class="dropdown-item" href="#">Concluídas</a></li>
-                                    <li><a class="dropdown-item" href="#">Por Cliente</a></li>
+                                    <li><a class="dropdown-item group-option" data-group="todas" href="#">Todas</a></li>
+                                    <li><a class="dropdown-item group-option" data-group="a_vencer" href="#">A
+                                            Vencer</a></li>
+                                    <li><a class="dropdown-item group-option" data-group="vencidas"
+                                            href="#">Vencidas</a></li>
+                                    <li><a class="dropdown-item group-option" data-group="concluidas"
+                                            href="#">Concluídas</a></li>
+                                    <li><a class="dropdown-item group-option" data-group="por_cliente" href="#">Por
+                                            Cliente</a></li>
                                 </ul>
                             </div>
+
                         </div>
                     </div>
 
                     <!-- Tabela de Tarefas -->
                     <div class="table-responsive">
-                        <table class="table align-middle table-hover dashboard-table">
+                        <table id="tasksTable" class="table align-middle table-hover dashboard-table">
                             <thead class="table-light">
                                 <tr>
                                     <th scope="col">Cliente</th>
@@ -93,34 +100,34 @@
                             <tbody>
                                 {% for tarefa in tarefas %}
                                 <tr>
-                                    <td class="fw-semibold">
+                                    <td class="fw-semibold" data-field="cliente">
                                         {% if tarefa.empresa_cnpj %}
                                         {{ tarefa.empresa_cnpj.nome_fantasia }}
                                         {% else %}
                                         —
                                         {% endif %}
                                     </td>
-                                    <td>
+                                    <td data-field="cnpj">
                                         {% if tarefa.empresa_cnpj %}
                                         {{ tarefa.empresa_cnpj.cnpj }}
                                         {% else %}
                                         —
                                         {% endif %}
                                     </td>
-                                    <td>
+                                    <td data-field="titulo">
                                         <a href="{% url 'detalhe_tarefa' tarefa.id %}"
                                             class="text-decoration-none link-primary">
                                             {{ tarefa.titulo|default:"(Sem título)" }}
                                         </a>
                                     </td>
 
-                                    <td>
+                                    <td data-field="status">
                                         <span class="badge status-finalizado status-badge status-badge-tarefas"
                                             style="cursor: pointer;">
                                             {{ tarefa.status|default:"A Vencer" }}
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-field="prazo">
                                         {% if tarefa.prazo %}
                                         {{ tarefa.prazo|date:"d/m/Y" }}
                                         {% else %}
@@ -141,7 +148,7 @@
                     </div>
 
                     <!-- Paginação -->
-                    <nav aria-label="Paginação da tabela" class="d-flex justify-content-end mt-4">
+                    <!-- <nav aria-label="Paginação da tabela" class="d-flex justify-content-end mt-4">
                         <ul class="pagination">
                             <li class="page-item"><a class="page-link" href="#"><i class="bi bi-chevron-left"></i></a>
                             </li>
@@ -150,7 +157,7 @@
                             <li class="page-item"><a class="page-link" href="#"><i class="bi bi-chevron-right"></i></a>
                             </li>
                         </ul>
-                    </nav>
+                    </nav> -->
 
                 </div>
             </div>
@@ -246,6 +253,8 @@
 
     <!-- Script de Gestão (para interatividade dos badges) -->
     <script src="{% static 'js/badges.js' %}" defer></script>
+    <script src="{% static 'js/gestao_tarefas.js' %}" defer></script>
+
 
 </body>
 
