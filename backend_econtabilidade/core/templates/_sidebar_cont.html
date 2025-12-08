@@ -2,7 +2,7 @@
 <!-- Note o novo ID e a nova classe -->
 <aside class="sidebar sidebar-contador" id="sidebarContador"> 
     <div class="p-3">
-        <h6 class="text-muted text-uppercase mb-3 row justify-content-center fw-bold mt-3">Olá, Fábio</h6>
+        <h6 class="text-muted text-uppercase mb-3 row justify-content-center fw-bold mt-3">Olá, {{ request.session.usuario_primeiro_nome|default:"Usuário" }}</h6>
         <hr>
         <h6 class="text-muted text-uppercase mb-3">Menu Principal</h6>
         <ul class="nav nav-pills flex-column mb-auto">

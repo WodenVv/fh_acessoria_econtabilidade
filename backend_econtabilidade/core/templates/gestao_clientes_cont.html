@@ -28,15 +28,12 @@
 
 <body>
     {% include '_header_contador.html' %}
-
-    <!-- O cabeçalho modular será injetado aqui -->
     <!--<div id="header-placeholder"></div>-->
 
     <!-- Container principal do Layout (Flexbox) -->
     <div class="dashboard-container">
         {% include '_sidebar_cont.html' %}
 
-        <!-- O menu lateral modular será injetado aqui -->
         <!--<div id="sidebar-contador-placeholder"></div> -->
 
         <!-- Conteúdo Principal -->
@@ -62,20 +59,26 @@
                             <!-- Busca Rápida -->
                             <div class="input-group" style="max-width: 250px;">
                                 <span class="input-group-text bg-light border-0"><i class="bi bi-search"></i></span>
-                                <input type="text" class="form-control bg-light border-0" placeholder="Busca rápida...">
+                                <input id="buscaClientes" type="text" class="form-control bg-light border-0"
+                                    placeholder="Busca rápida...">
                             </div>
+
                             <!-- Filtro -->
                             <div class="dropdown">
-                                <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                                    aria-expanded="false">
-                                    Filtrar: <span class="fw-semibold">Novo</span>
+                                <button id="clientesFilterBtn" class="btn btn-light dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                    Filtrar: <span id="clientesFilterLabel" class="fw-semibold">Novo</span>
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#">Novo</a></li>
-                                    <li><a class="dropdown-item" href="#">Adimplente</a></li>
-                                    <li><a class="dropdown-item" href="#">Inadimplente</a></li>
+                                    <li><a class="dropdown-item clientes-filter-item" href="#"
+                                            data-filter="novo">Novo</a></li>
+                                    <li><a class="dropdown-item clientes-filter-item" href="#"
+                                            data-filter="adimplente">Adimplente</a></li>
+                                    <li><a class="dropdown-item clientes-filter-item" href="#"
+                                            data-filter="inadimplente">Inadimplente</a></li>
                                 </ul>
                             </div>
+
                         </div>
 
                     </div>
@@ -107,7 +110,7 @@
                                     <td>{{ rel.empresa_cnpj.email }}</td>
 
                                     <td>
-                                        <span class="badge status-adimplente status-badge-cliente"
+                                        <span class="badge status-adimplente status-badge-cliente" data-status="adimplente"
                                             style="cursor:pointer;">
                                             Adimplente
                                         </span>
@@ -127,7 +130,7 @@
                     </div>
 
                     <!-- Paginação -->
-                    <nav aria-label="Paginação da tabela" class="d-flex justify-content-end mt-4">
+                    <!-- <nav aria-label="Paginação da tabela" class="d-flex justify-content-end mt-4">
                         <ul class="pagination">
                             <li class="page-item"><a class="page-link" href="#"><i class="bi bi-chevron-left"></i></a>
                             </li>
@@ -136,11 +139,10 @@
                             <li class="page-item"><a class="page-link" href="#"><i class="bi bi-chevron-right"></i></a>
                             </li>
                         </ul>
-                    </nav>
+                    </nav> -->
 
                 </div>
             </div>
-            <!-- MODAL: NOVO CLIENTE -->
             <!-- Modal: Novo Cliente -->
             <div class="modal fade" id="novoClienteModal" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -154,7 +156,7 @@
                             </div>
 
                             <div class="modal-body">
-                                <!-- ===================== DADOS DA EMPRESA ===================== -->
+                                <!-- DADOS DA EMPRESA -->
                                 <h6 class="fw-semibold mb-3">Dados da Empresa</h6>
 
                                 <div class="row g-3 mb-3">
@@ -231,7 +233,7 @@
 
                                 <hr>
 
-                                <!-- ===================== DADOS DO RESPONSÁVEL (USUÁRIO) ===================== -->
+                                <!-- DADOS DO RESPONSÁVEL (USUÁRIO) -->
                                 <h6 class="fw-semibold mb-3">Dados do responsável (usuário do sistema)</h6>
 
                                 <div class="row g-3 mb-3">
@@ -245,7 +247,7 @@
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label">User (login interno)</label>
-                                        <input type="text" class="form-control" name="username">
+                                        <input type="text" class="form-control" name="username" autocomplete="off">
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label">Telefone</label>
@@ -260,7 +262,8 @@
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label">Senha inicial</label>
-                                        <input type="password" class="form-control" name="senha" required>
+                                        <input type="password" class="form-control" name="senha" autocomplete="off"
+                                            required>
                                     </div>
                                     <div class="col-md-3">
                                         <label class="form-label">Data de Registro</label>
@@ -324,6 +327,7 @@
 
     <!-- SCRIPT DA PÁGINA ESPECÍFICA (se houver, como o dos botões de status) -->
     <script src="{% static 'js/badges.js' %}" defer></script>
+    <script src="{% static 'js/gestao_clientes.js' %}" defer></script>
 
 
 </body>

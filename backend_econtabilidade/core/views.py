@@ -1,12 +1,24 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Usuario, Empresa, EmpresasUsuarioCliente, Tarefa
+from .models import Usuario, Empresa, EmpresasUsuarioCliente, Tarefa, Imposto, Notificacao
 from django.contrib import messages
 from django.db import transaction, IntegrityError
 from datetime import date
 from django.contrib.auth.hashers import make_password, check_password
+from django.utils.timezone import now
+from django.db.models import Count
+from django.db.models import Q
+import re
 
 
 # Create your views here.
+
+#limpar numeros
+def limpar_numeros(valor):
+    """Remove tudo que não for número (0–9)."""
+    if not valor:
+        return ''
+    return re.sub(r'\D', '', valor)
+
 
 # index
 def index(request):
@@ -37,6 +49,14 @@ def login_usuario(request):
         # guarda dados básicos na sessão
         request.session['usuario_id'] = usuario.id
         request.session['tipo_de_usuario'] = usuario.tipo_de_usuario
+        
+        # pega um nome pra exibir
+        nome = usuario.nome or usuario.username or usuario.email
+        primeiro_nome = nome.split()[0] if nome else 'Usuário'
+
+        request.session['usuario_nome'] = nome
+        request.session['usuario_primeiro_nome'] = primeiro_nome
+
 
         # redireciona conforme o tipo
         if usuario.tipo_de_usuario == 'cliente':
@@ -111,10 +131,76 @@ def dashboard_cliente(request):
 
 # dashboard cont
 def dashboard_cont(request):
+    # só contador/cliente acessa
     if request.session.get('tipo_de_usuario') not in ['contador', 'cliente']:
         return redirect('login')
 
-    return render(request, 'dashboard_cont.html')
+    hoje = now().date()
+    ano = hoje.year
+    mes = hoje.month
+
+    # TOTAL DE CLIENTES
+    total_clientes = Empresa.objects.count()
+
+    # DAS (usando model Imposto)
+    das_qs = Imposto.objects.filter(
+        tipo_imposto__iexact='DAS'
+    )
+
+    # DAS PENDENTES ESTE MÊS
+    das_pendentes_mes = das_qs.filter(
+        data_vencimento__year=ano,
+        data_vencimento__month=mes
+    ).exclude(
+        status__iexact='pago'
+    ).count()
+
+    # DAS PAGOS ESTE MÊS
+    das_pagos_mes = das_qs.filter(
+        data_pagamento__year=ano,
+        data_pagamento__month=mes,
+        status__iexact='pago'
+    ).count()
+
+    # DISTRIBUIÇÃO ANUAL PARA O GRÁFICO
+    das_ano = das_qs.filter(data_vencimento__year=ano)
+
+    count_pago = das_ano.filter(status__iexact='pago').count()
+    count_pendente = das_ano.filter(status__iexact='pendente').count()
+    count_vencido = das_ano.filter(status__iexact='vencido').count()
+
+    # DECLARAÇÕES ANUAIS VENCIDAS
+    declaracoes_vencidas = Imposto.objects.filter(
+        tipo_imposto__iexact='DECLARACAO_ANUAL',
+        data_vencimento__lt=hoje
+    ).exclude(
+        status__iexact='pago'
+    ).count()
+
+    # LINHA DO TEMPO DE ATIVIDADES (Notificacao)
+    atividades = (
+        Notificacao.objects
+        .select_related('usuario')
+        .order_by('-criado_em')[:5]   # últimas 5
+    )
+
+    context = {
+        'total_clientes': total_clientes,
+        'das_pendentes_mes': das_pendentes_mes,
+        'das_pagos_mes': das_pagos_mes,
+        'declaracoes_vencidas': declaracoes_vencidas,
+
+        'count_pago': count_pago,
+        'count_pendente': count_pendente,
+        'count_vencido': count_vencido,
+
+        'ano_atual': ano,
+        'atividades': atividades,
+    }
+
+    return render(request, 'dashboard_cont.html', context)
+
+
 
 # DASMEI cliente
 def DASMEI_cliente(request):
@@ -127,8 +213,9 @@ def DASMEI_cont(request):
 # gestão clientes cont
 def gestao_clientes_cont(request):
     if request.method == 'POST':
-        # ---------- DADOS DA EMPRESA ----------
-        cnpj = request.POST.get('cnpj')
+        # DADOS DA EMPRESA
+        cnpj_raw = request.POST.get('cnpj')
+        cnpj = limpar_numeros(cnpj_raw)
         razao_social = request.POST.get('razao_social')
         nome_fantasia = request.POST.get('nome_fantasia')
         inscricao_municipal = request.POST.get('inscricao_municipal')
@@ -136,11 +223,12 @@ def gestao_clientes_cont(request):
 
         empresa_email = request.POST.get('empresa_email')
         empresa_telefone = request.POST.get('empresa_telefone')
+        
         empresa_logradouro = request.POST.get('empresa_logradouro')
         empresa_bairro = request.POST.get('empresa_bairro')
         empresa_cidade = request.POST.get('empresa_cidade')
         empresa_estado = request.POST.get('empresa_estado')
-        empresa_cep = request.POST.get('empresa_cep')
+        empresa_cep = limpar_numeros(request.POST.get('empresa_cep'))
         empresa_pais = request.POST.get('empresa_pais')
         empresa_data_registro_raw = request.POST.get('empresa_data_registro')
 
@@ -152,8 +240,8 @@ def gestao_clientes_cont(request):
             except ValueError:
                 empresa_data_registro = None
 
-        # ---------- DADOS DO USUÁRIO (CLIENTE) ----------
-        cpf = request.POST.get('cpf')
+        # DADOS DO USUÁRIO (CLIENTE)
+        cpf = limpar_numeros(request.POST.get('cpf'))
         nome = request.POST.get('nome')
         username = request.POST.get('username') or request.POST.get('email')
         telefone = request.POST.get('telefone')
@@ -278,6 +366,7 @@ def gestao_clientes_cont(request):
         .all()
     )
     return render(request, 'gestao_clientes_cont.html', {'relacoes': relacoes})
+
 
 #detalhe dos clientes
 
@@ -537,5 +626,47 @@ def redefinicao(request):
     return render(request, 'redefinicao.html')
 
 # usuário
+
 def usuario(request):
-    return render(request, 'usuario.html')
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('login')
+
+    usuario = get_object_or_404(Usuario, pk=usuario_id)
+
+    # só pra exibir "primeiro nome" na tela
+    nome_exibicao = usuario.nome or usuario.username or usuario.email
+    primeiro_nome = nome_exibicao.split()[0] if nome_exibicao else ''
+
+    if request.method == 'POST':
+        # ATUALIZAR DADOS CADASTRAIS
+        if 'atualizar_dados' in request.POST:
+            usuario.nome = request.POST.get('nome') or usuario.nome
+            usuario.email = request.POST.get('email') or usuario.email
+            usuario.pais = request.POST.get('pais') or usuario.pais
+            usuario.cep = request.POST.get('cep') or usuario.cep
+            usuario.save()
+            messages.success(request, 'Dados atualizados com sucesso.')
+
+        # ALTERAR SENHA ---
+        elif 'alterar_senha' in request.POST:
+            senha_atual = request.POST.get('senha_atual') or ''
+            nova_senha = request.POST.get('nova_senha') or ''
+            confirma_senha = request.POST.get('confirma_senha') or ''
+
+            if not check_password(senha_atual, usuario.senha):
+                messages.error(request, 'Senha atual incorreta.')
+            elif nova_senha != confirma_senha:
+                messages.error(request, 'A confirmação da nova senha não confere.')
+            elif len(nova_senha) < 6:
+                messages.error(request, 'A nova senha deve ter pelo menos 6 caracteres.')
+            else:
+                usuario.senha = make_password(nova_senha)
+                usuario.save()
+                messages.success(request, 'Senha alterada com sucesso.')
+
+    context = {
+        'usuario': usuario,
+        'primeiro_nome': primeiro_nome,
+    }
+    return render(request, 'usuario.html', context)
